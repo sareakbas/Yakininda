@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Yakininda.DataAccess\Yakininda.DataAccess.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Sadece şifre hashleme (PasswordHasher) için kullanılıyor -->
+    <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="9.0.7" />
+  </ItemGroup>
+</Project>

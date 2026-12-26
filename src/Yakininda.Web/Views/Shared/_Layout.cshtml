@@ -1,0 +1,102 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    string Active(string c, string? a = null) => controller == c && (a == null || action == a) ? "active" : "";
+    var userName = User.Identity?.Name;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] – Yakınında</title>
+    <script>
+        // Yazı boyutu ve sidebar durumu sayfa çizilmeden uygulansın (titreme olmasın)
+        try {
+            var s = localStorage.getItem("textSize"); if (s) document.documentElement.dataset.textSize = s;
+            if (localStorage.getItem("sidebar") === "collapsed") document.documentElement.classList.add("sidebar-collapsed");
+        } catch (e) { }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="app-body">
+    <a class="skip-link" href="#main">İçeriğe geç</a>
+
+    @* ======================= SOL MENÜ (SIDEBAR) ======================= *@
+    <aside class="sidebar" id="sidebar" aria-label="Ana menü">
+        <div class="sidebar-head">
+            <a class="brand" asp-controller="Home" asp-action="Index">
+                <span class="brand-mark">@Icons.Get("home")</span><span class="brand-text">Yakınında</span>
+            </a>
+            <button type="button" class="icon-btn sidebar-close" data-sidebar-close aria-label="Menüyü kapat">@Icons.Get("x")</button>
+        </div>
+
+        <a class="sidebar-cta" asp-controller="Requests" asp-action="Create" title="Yeni İlan">
+            @Icons.Get("plus", "nav-icon")<span class="nav-text">Yeni İlan</span>
+        </a>
+
+        <nav class="sidebar-nav">
+            <p class="nav-section nav-text">Menü</p>
+            <a class="nav-item @Active("Home")" asp-controller="Home" asp-action="Index" title="İlanlar">
+                @Icons.Get("home", "nav-icon")<span class="nav-text">İlanlar</span>
+            </a>
+            <a class="nav-item @Active("Requests", "Mine")" asp-controller="Requests" asp-action="Mine" title="İlanlarım">
+                @Icons.Get("list", "nav-icon")<span class="nav-text">İlanlarım</span>
+            </a>
+            <a class="nav-item @Active("Requests", "Helping")" asp-controller="Requests" asp-action="Helping" title="Yardımlarım">
+                @Icons.Get("heart", "nav-icon")<span class="nav-text">Yardımlarım</span>
+            </a>
+            <a class="nav-item @Active("Account", "Profile")" asp-controller="Account" asp-action="Profile" title="Profilim">
+                @Icons.Get("user", "nav-icon")<span class="nav-text">Profilim</span>
+            </a>
+            @if (User.IsInRole("Admin"))
+            {
+                <p class="nav-section nav-text">Yönetim</p>
+                <a class="nav-item @Active("Admin")" asp-controller="Admin" asp-action="Index" title="Yönetim Paneli">
+                    @Icons.Get("shield", "nav-icon")<span class="nav-text">Yönetim Paneli</span>
+                </a>
+            }
+        </nav>
+
+        <div class="sidebar-foot">
+            <div class="text-size" role="group" aria-label="Yazı boyutu">
+                <span class="nav-text text-size-label">Yazı boyutu</span>
+                <button type="button" class="btn-size" data-text-size="down" aria-label="Yazıyı küçült">A−</button>
+                <button type="button" class="btn-size" data-text-size="up" aria-label="Yazıyı büyüt">A+</button>
+            </div>
+            <div class="sidebar-user">
+                <a class="sidebar-user-link" asp-controller="Account" asp-action="Profile" title="Profilim">
+                    <span class="mini-avatar" aria-hidden="true">@Labels.Initial(userName)</span>
+                    <span class="nav-text sidebar-user-text">
+                        <strong>@userName</strong>
+                        <small>Profili görüntüle</small>
+                    </span>
+                </a>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="icon-btn logout-btn" title="Çıkış Yap" aria-label="Çıkış Yap">@Icons.Get("logout")</button>
+                </form>
+            </div>
+        </div>
+    </aside>
+    <div class="sidebar-backdrop" data-sidebar-close></div>
+
+    @* ======================= SAĞ: İÇERİK ======================= *@
+    <div class="app-main">
+        <header class="appbar">
+            <button type="button" class="icon-btn" data-sidebar-toggle aria-controls="sidebar" aria-label="Menüyü aç / kapat">@Icons.Get("menu")</button>
+            <span class="appbar-title">@ViewData["Title"]</span>
+        </header>
+
+        <main id="main" class="content">
+            <partial name="_Alerts" />
+            @RenderBody()
+        </main>
+    </div>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

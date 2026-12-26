@@ -1,0 +1,17 @@
+# MSSQL'i (SQL Server) bilgisayarınızda Docker ile çalıştırmak için:
+#   docker compose up -d
+# Sonra src/Yakininda.Web/appsettings.json içinde "DatabaseProvider": "SqlServer" yapın.
+# Not: Buradaki şifre yalnızca yerel geliştirme içindir.
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64   # Apple Silicon (M1/M2/M3) Mac'lerde gerekli
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Yakininda_Dev_123"
+    ports:
+      - "1433:1433"
+    volumes:
+      - yakininda-sql:/var/opt/mssql
+volumes:
+  yakininda-sql:

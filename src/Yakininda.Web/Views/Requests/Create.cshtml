@@ -1,0 +1,62 @@
+@model CreateRequestViewModel
+@{
+    ViewData["Title"] = "İlan Ver";
+}
+<div class="form-page wide">
+    <h1>Yeni ilan</h1>
+    <p class="muted">İlanınız yakınınızdaki gönüllülere gösterilecek. Açık adresiniz paylaşılmaz.</p>
+
+    <form asp-action="Create" method="post" class="card form">
+        <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
+
+        <fieldset>
+            <legend>1. Ne tür bir yardıma ihtiyacınız var?</legend>
+            <div class="tile-group">
+                @foreach (var c in Labels.CategoryOrder)
+                {
+                    <label class="tile">
+                        <input type="radio" name="Category" value="@c" checked="@(Model.Category == c)" />
+                        <span class="tile-icon">@Icons.Category(c)</span>
+                        <span class="tile-text">@Labels.Category(c)</span>
+                    </label>
+                }
+            </div>
+            <span asp-validation-for="Category" class="field-error"></span>
+        </fieldset>
+
+        <fieldset>
+            <legend>2. İlan ayrıntıları</legend>
+            <div class="field">
+                <label asp-for="Title"></label>
+                <input asp-for="Title" maxlength="100" placeholder="Örn: Type-C şarj aleti lazım (1 günlüğüne)" />
+                <span asp-validation-for="Title" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Description"></label>
+                <textarea asp-for="Description" rows="4" maxlength="1000"
+                          placeholder="Örn: Şarj aletim bozuldu, yarın teslim ederim. Akademi Mah.’deyim."></textarea>
+                <span asp-validation-for="Description" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="NeededBy"></label>
+                <input asp-for="NeededBy" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                <span asp-validation-for="NeededBy" class="field-error"></span>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>3. Ne kadar acil?</legend>
+            <label class="urgent-toggle">
+                <input type="checkbox" asp-for="IsUrgent" />
+                <span class="urgent-toggle-icon">@Icons.Get("zap")</span>
+                <span>
+                    <strong>Acil – hemen lazım</strong>
+                    <small>Örn: arabanın aküsü bitti, telefonun şarjı kalmadı, ilaç hemen gerekiyor.
+                        İlanınız “Acil ilanlar” bölümünde en üstte gösterilir.</small>
+                </span>
+            </label>
+        </fieldset>
+
+        <button type="submit" class="btn btn-primary btn-block">İlanı Yayınla</button>
+    </form>
+</div>

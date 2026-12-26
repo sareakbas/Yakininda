@@ -1,0 +1,84 @@
+@model HelpRequest
+@* İlan kartı: ana sayfa, İlanlarım ve Yardımlarım sayfalarında kullanılır *@
+@{
+    var me = User.GetUserIdOrNull();
+    var isMine = Model.OwnerId == me;
+    var pending = Model.Offers.Count(o => o.Status == OfferStatus.Pending);
+    var iOffered = Model.Offers.Any(o => o.HelperId == me && o.Status == OfferStatus.Pending);
+    var isOpen = Model.Status == RequestStatus.Open;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+<article class="listing @(Model.IsUrgent && isOpen ? "is-urgent" : "")">
+    @if (Model.IsUrgent && isOpen)
+    {
+        <div class="urgent-tag">@Icons.Get("zap") ACİL · Hemen lazım</div>
+    }
+    <div class="listing-head">
+        <span class="cat-icon cat-@((int)Model.Category)">@Icons.Category(Model.Category)</span>
+        <div class="listing-head-text">
+            <span class="listing-cat">@Labels.Category(Model.Category)</span>
+            <span class="listing-time">@Labels.TimeAgo(Model.CreatedAt)</span>
+        </div>
+        @if (!isOpen || isMine)
+        {
+            <span class="badge @Labels.StatusCss(Model.Status)">@Labels.Status(Model.Status)</span>
+        }
+    </div>
+
+    <h3 class="listing-title">
+        <a asp-controller="Requests" asp-action="Details" asp-route-id="@Model.Id">@Model.Title</a>
+    </h3>
+    @if (!string.IsNullOrWhiteSpace(Model.Description))
+    {
+        <p class="listing-desc">@Model.Description</p>
+    }
+
+    <ul class="listing-meta">
+        <li>@Icons.Get("pin") @Model.Neighborhood?.Name</li>
+        @if (Model.NeededBy.HasValue && isOpen)
+        {
+            <li class="@(Model.NeededBy.Value.Date <= DateTime.Today ? "urgent" : "")">@Icons.Get("calendar") Son: @Labels.Due(Model.NeededBy.Value)</li>
+        }
+        @if (pending > 0 && isOpen)
+        {
+            <li>@Icons.Get("users") @pending teklif</li>
+        }
+    </ul>
+
+    <div class="listing-foot">
+        @if (!isMine && Model.Owner != null)
+        {
+            <div class="listing-owner">
+                <span class="mini-avatar sm" aria-hidden="true">@Labels.Initial(Model.Owner.FullName)</span>
+                <span>@Labels.ShortName(Model.Owner.FullName)</span>
+                @if (Model.Owner.IsVerified)
+                {
+                    <span class="verified" title="Onaylı kullanıcı">@Icons.Get("verified")<span class="visually-hidden">Onaylı</span></span>
+                }
+            </div>
+        }
+
+        @if (isMine)
+        {
+            <a class="btn @(isOpen && pending > 0 ? "btn-primary" : "btn-outline") btn-block" asp-controller="Requests" asp-action="Details" asp-route-id="@Model.Id">
+                @(isOpen && pending > 0 ? $"{pending} teklifi incele" : "İlanı görüntüle")
+            </a>
+        }
+        else if (isOpen && !iOffered)
+        {
+            <form asp-controller="Requests" asp-action="Offer" method="post">
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <button type="submit" class="btn btn-primary btn-block">@Labels.OfferButton(Model.Category)</button>
+            </form>
+        }
+        else if (iOffered)
+        {
+            <a class="btn btn-soft btn-block" asp-controller="Requests" asp-action="Details" asp-route-id="@Model.Id">@Icons.Get("check") Teklifiniz iletildi</a>
+        }
+        else
+        {
+            <a class="btn btn-outline btn-block" asp-controller="Requests" asp-action="Details" asp-route-id="@Model.Id">Ayrıntılar</a>
+        }
+    </div>
+</article>

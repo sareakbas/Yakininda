@@ -1,0 +1,75 @@
+@model ProfileViewModel
+@{
+    var u = Model.User;
+    ViewData["Title"] = Model.IsMe ? "Profilim" : "Profil";
+}
+<div class="profile-layout">
+    <section class="card profile-card">
+        <div class="profile-head">
+            <div class="avatar" aria-hidden="true">@Labels.Initial(u.FullName)</div>
+            <div>
+                <h1>
+                    @(Model.IsMe ? u.FullName : Labels.ShortName(u.FullName))
+                    @if (u.IsVerified)
+                    {
+                        <span class="verified" title="Onaylı kullanıcı">@Icons.Get("verified")</span>
+                    }
+                </h1>
+                <ul class="listing-meta">
+                    <li>@Icons.Get("pin") @u.Neighborhood?.Name, @u.Neighborhood?.District?.Name / @u.Neighborhood?.District?.City?.Name</li>
+                    <li>@Icons.Get("calendar") @u.CreatedAt.ToString("MMMM yyyy") tarihinden beri üye</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="stats small">
+            <div class="stat">
+                <strong>@(Model.Rating.Count > 0 ? Model.Rating.Average.ToString("0.0") : "–")</strong>
+                <span>@(Model.Rating.Count > 0 ? $"{Model.Rating.Count} değerlendirme" : "Henüz değerlendirme yok")</span>
+            </div>
+            <div class="stat"><strong>@Model.CompletedHelps</strong><span>tamamlanan yardım</span></div>
+        </div>
+
+        @if (Model.IsMe)
+        {
+            <h2 class="sub-title">İletişim bilgilerim</h2>
+            <dl class="info-list">
+                <dt>Telefon</dt><dd>@Labels.Phone(u.Phone)</dd>
+                <dt>E-posta</dt><dd>@(u.Email ?? "Girilmemiş")</dd>
+            </dl>
+            <p class="hint">Telefon numaranız yalnızca teklifini kabul ettiğiniz veya sizi kabul eden kişiye gösterilir.</p>
+        }
+        else
+        {
+            <a class="report-link" asp-controller="Complaints" asp-action="Create" asp-route-userId="@u.Id">@Icons.Get("alert") Bu kullanıcıyı bildir</a>
+        }
+    </section>
+
+    <section class="card">
+        <h2>Değerlendirmeler</h2>
+        @if (Model.RecentRatings.Count == 0)
+        {
+            <p class="muted">Henüz değerlendirme yok.</p>
+        }
+        else
+        {
+            <ul class="reviews">
+                @foreach (var r in Model.RecentRatings)
+                {
+                    <li>
+                        <div class="review-head">
+                            <span class="mini-avatar sm" aria-hidden="true">@Labels.Initial(r.FromUser?.FullName)</span>
+                            <strong>@Labels.ShortName(r.FromUser?.FullName)</strong>
+                            <span class="stars" aria-label="@r.Score / 5 puan">@Labels.Stars(r.Score)</span>
+                            <span class="muted review-date">@Labels.Date(r.CreatedAt)</span>
+                        </div>
+                        @if (!string.IsNullOrEmpty(r.Comment))
+                        {
+                            <p>@r.Comment</p>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>

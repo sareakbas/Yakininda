@@ -1,0 +1,29 @@
+@model ComplaintViewModel
+@{
+    ViewData["Title"] = "Kullanıcı Bildir";
+}
+<div class="form-page">
+    <section class="page-head">
+        <h1>Kullanıcı bildir</h1>
+        <p class="muted"><strong>@Model.ReportedUserName</strong> hakkında yöneticilere bilgi verin. Bildiriminiz gizli tutulur.</p>
+    </section>
+
+    <form asp-action="Create" method="post" class="card form">
+        <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
+        <input type="hidden" asp-for="ReportedUserId" />
+        <input type="hidden" asp-for="ReportedUserName" />
+        <input type="hidden" asp-for="RequestId" />
+
+        <div class="field">
+            <label asp-for="Reason"></label>
+            <textarea asp-for="Reason" rows="5" maxlength="1000"
+                      placeholder="Örn: Ödünç verdiğim matkabı söz verdiği gün geri getirmedi, telefonlarıma cevap vermiyor."></textarea>
+            <span asp-validation-for="Reason" class="field-error"></span>
+        </div>
+
+        <div class="form-actions">
+            <a class="btn btn-outline" href="javascript:history.back()">Vazgeç</a>
+            <button type="submit" class="btn btn-danger">Bildirimi Gönder</button>
+        </div>
+    </form>
+</div>

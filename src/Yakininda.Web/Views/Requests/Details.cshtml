@@ -1,0 +1,285 @@
+@model RequestDetailsViewModel
+@{
+    var r = Model.Request;
+    ViewData["Title"] = "İlan Detayı";
+    string RatingText(int userId) =>
+        Model.Ratings.TryGetValue(userId, out var s) && s.Count > 0
+            ? $"{Labels.Stars(s.Average)} {s.Average:0.0} ({s.Count} değerlendirme)"
+            : "Henüz değerlendirme yok";
+    var complainAbout = Model.IsOwner ? r.HelperId : (r.OwnerId != Model.CurrentUserId ? r.OwnerId : (int?)null);
+}
+
+<a class="back-link" href="javascript:history.back()">@Icons.Get("arrow-left") Geri dön</a>
+
+<div class="detail-layout">
+    @* ============================== SOL: İLAN ============================== *@
+    <div class="detail-main">
+        <article class="card @(r.IsUrgent && r.Status == RequestStatus.Open ? "is-urgent" : "")">
+            @if (r.IsUrgent && r.Status == RequestStatus.Open)
+            {
+                <div class="urgent-banner">
+                    @Icons.Get("zap")
+                    <div><strong>Acil ilan – hemen lazım</strong><span>Yardım edebilecekseniz lütfen hemen teklif verin.</span></div>
+                </div>
+            }
+            <div class="detail-head">
+                <span class="cat-icon lg cat-@((int)r.Category)">@Icons.Category(r.Category)</span>
+                <div>
+                    <p class="listing-cat">@Labels.Category(r.Category)</p>
+                    <h1>@r.Title</h1>
+                </div>
+            </div>
+
+            <ul class="listing-meta detail-meta">
+                <li>@Icons.Get("pin") @r.Neighborhood?.Name Mah., @r.Neighborhood?.District?.Name</li>
+                <li>@Icons.Get("clock") @Labels.TimeAgo(r.CreatedAt)</li>
+                @if (r.NeededBy.HasValue)
+                {
+                    <li>@Icons.Get("calendar") Son tarih: @Labels.Date(r.NeededBy.Value)</li>
+                }
+            </ul>
+
+            <partial name="_StatusSteps" model="r" />
+
+            @if (!string.IsNullOrWhiteSpace(r.Description))
+            {
+                <h2 class="sub-title">Açıklama</h2>
+                <p class="description">@r.Description</p>
+            }
+        </article>
+
+        @* ---------- Puanlama ---------- *@
+        @if (Model.CanRate)
+        {
+            <section class="card">
+                <h2>@Labels.FirstName(Model.OtherParty?.FullName) kişisini değerlendirin</h2>
+                <form asp-action="Rate" method="post" class="form">
+                    <input type="hidden" name="id" value="@r.Id" />
+                    <fieldset>
+                        <legend class="visually-hidden">Puanınız</legend>
+                        <div class="rating-group">
+                            @{
+                                var texts = new[] { "", "Hiç memnun kalmadım", "Pek memnun kalmadım", "İdare eder", "Memnun kaldım", "Çok memnun kaldım" };
+                            }
+                            @for (var i = 5; i >= 1; i--)
+                            {
+                                <label class="rating-option">
+                                    <input type="radio" name="score" value="@i" required checked="@(i == 5)" />
+                                    <span class="stars">@Labels.Stars(i)</span> @texts[i]
+                                </label>
+                            }
+                        </div>
+                    </fieldset>
+                    <div class="field">
+                        <label for="comment">Yorumunuz (isteğe bağlı)</label>
+                        <textarea id="comment" name="comment" rows="2" maxlength="500" placeholder="Örn: Çok nazik ve dakikti, teşekkür ederim."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Değerlendirmeyi Gönder</button>
+                </form>
+            </section>
+        }
+
+        @* ---------- Mesajlar ---------- *@
+        @if (Model.CanChat)
+        {
+            <section class="card" id="mesajlar">
+                <div class="section-head">
+                    <h2>Mesajlar</h2>
+                    <a class="btn btn-outline btn-sm" asp-action="Details" asp-route-id="@r.Id" asp-fragment="mesajlar">@Icons.Get("refresh") Yenile</a>
+                </div>
+                @if (Model.Messages.Count == 0)
+                {
+                    <p class="muted">Henüz mesaj yok. İlk mesajı siz yazabilirsiniz.</p>
+                }
+                else
+                {
+                    <ul class="chat">
+                        @foreach (var m in Model.Messages)
+                        {
+                            var mine = m.SenderId == Model.CurrentUserId;
+                            <li class="chat-msg @(mine ? "mine" : "theirs")">
+                                <span class="chat-who">@(mine ? "Siz" : Labels.FirstName(m.Sender?.FullName)) · @Labels.DateTime(m.SentAt)</span>
+                                <p>@m.Text</p>
+                            </li>
+                        }
+                    </ul>
+                }
+                <form asp-action="SendMessage" method="post" class="chat-form">
+                    <input type="hidden" name="id" value="@r.Id" />
+                    <label for="text" class="visually-hidden">Mesajınız</label>
+                    <textarea id="text" name="text" rows="2" maxlength="1000" required placeholder="Mesajınızı yazın…"></textarea>
+                    <button type="submit" class="btn btn-primary">@Icons.Get("send") Gönder</button>
+                </form>
+            </section>
+        }
+    </div>
+
+    @* ============================== SAĞ: İŞLEM PANELİ ============================== *@
+    <aside class="detail-side">
+        @* ---------- İlan sahibi ---------- *@
+        @if (!Model.IsOwner)
+        {
+            <section class="card">
+                <p class="side-label">İlan sahibi</p>
+                <a class="person" asp-controller="Account" asp-action="Profile" asp-route-id="@r.OwnerId">
+                    <span class="avatar sm" aria-hidden="true">@Labels.Initial(r.Owner?.FullName)</span>
+                    <span>
+                        <strong>@(Model.IsHelper ? r.Owner?.FullName : Labels.ShortName(r.Owner?.FullName))
+                            @if (r.Owner?.IsVerified == true)
+                            {
+                                <span class="verified" title="Onaylı kullanıcı">@Icons.Get("verified")</span>
+                            }
+                        </strong>
+                        <span class="stars-text">@RatingText(r.OwnerId)</span>
+                    </span>
+                </a>
+            </section>
+        }
+
+        @* ---------- Anlaşılan kişi / iletişim ---------- *@
+        @if (Model.OtherParty != null && r.Status is RequestStatus.Assigned or RequestStatus.Completed)
+        {
+            var other = Model.OtherParty;
+            <section class="card contact-card">
+                <p class="side-label">@(Model.IsOwner ? "Yardımcınız" : "Yardım ettiğiniz kişi")</p>
+                <a class="person" asp-controller="Account" asp-action="Profile" asp-route-id="@other.Id">
+                    <span class="avatar sm" aria-hidden="true">@Labels.Initial(other.FullName)</span>
+                    <span>
+                        <strong>@other.FullName
+                            @if (other.IsVerified)
+                            {
+                                <span class="verified" title="Onaylı kullanıcı">@Icons.Get("verified")</span>
+                            }
+                        </strong>
+                        <span class="stars-text">@RatingText(other.Id)</span>
+                    </span>
+                </a>
+                @if (r.Status == RequestStatus.Assigned)
+                {
+                    <a class="btn btn-call btn-block" href="tel:@other.Phone">@Icons.Get("phone") @Labels.Phone(other.Phone)</a>
+                    <a class="btn btn-outline btn-block" href="#mesajlar">@Icons.Get("message") Mesaj yaz</a>
+                }
+            </section>
+        }
+
+        @* ---------- İşlemler ---------- *@
+        <section class="card actions-card">
+            @if (Model.IsOwner)
+            {
+                if (r.Status == RequestStatus.Open)
+                {
+                    <h2>Gelen teklifler <span class="count-pill">@Model.PendingOffers.Count</span></h2>
+                    if (Model.PendingOffers.Count == 0)
+                    {
+                        <p class="muted">Henüz teklif gelmedi. Yakınınızdaki gönüllüler ilanınızı görebiliyor; teklif geldiğinde burada listelenecek.</p>
+                    }
+                    else
+                    {
+                        <p class="muted">Birini kabul ettiğinizde telefon numarası size gösterilir.</p>
+                        <ul class="offer-list">
+                            @foreach (var o in Model.PendingOffers)
+                            {
+                                <li class="offer">
+                                    <a class="person" asp-controller="Account" asp-action="Profile" asp-route-id="@o.HelperId">
+                                        <span class="avatar sm" aria-hidden="true">@Labels.Initial(o.Helper?.FullName)</span>
+                                        <span>
+                                            <strong>@Labels.ShortName(o.Helper?.FullName)
+                                                @if (o.Helper?.IsVerified == true)
+                                                {
+                                                    <span class="verified" title="Onaylı kullanıcı">@Icons.Get("verified")</span>
+                                                }
+                                            </strong>
+                                            <span class="stars-text">@RatingText(o.HelperId)</span>
+                                        </span>
+                                    </a>
+                                    @if (!string.IsNullOrEmpty(o.Note))
+                                    {
+                                        <p class="offer-note">“@o.Note”</p>
+                                    }
+                                    <form asp-action="AcceptOffer" method="post">
+                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <input type="hidden" name="offerId" value="@o.Id" />
+                                        <button type="submit" class="btn btn-primary btn-block">@Icons.Get("check") Kabul Et</button>
+                                    </form>
+                                </li>
+                            }
+                        </ul>
+                    }
+                }
+                else if (r.Status == RequestStatus.Assigned)
+                {
+                    <h2>Yardımı aldınız mı?</h2>
+                    <p class="muted">İş tamamlandıysa onaylayın; ardından yardımcınızı değerlendirebilirsiniz.</p>
+                    <form asp-action="Complete" method="post">
+                        <input type="hidden" name="id" value="@r.Id" />
+                        <button type="submit" class="btn btn-primary btn-block">@Icons.Get("check") Yardımı Aldım</button>
+                    </form>
+                }
+                else if (r.Status == RequestStatus.Completed)
+                {
+                    <h2>Tamamlandı</h2>
+                    <p class="muted">Bu yardım tamamlandı. Teşekkürler!</p>
+                }
+                else
+                {
+                    <p class="muted">Bu ilanı kaldırdınız.</p>
+                }
+
+                if (r.Status is RequestStatus.Open or RequestStatus.Assigned)
+                {
+                    <form asp-action="Cancel" method="post" class="secondary-action" data-confirm="İlanınızı kaldırmak istediğinize emin misiniz?">
+                        <input type="hidden" name="id" value="@r.Id" />
+                        <button type="submit" class="btn btn-ghost-danger btn-block">İlanı kaldır</button>
+                    </form>
+                }
+            }
+            else if (r.Status == RequestStatus.Open)
+            {
+                if (Model.MyPendingOffer != null)
+                {
+                    <h2>Teklifiniz iletildi</h2>
+                    <p class="muted">İlan sahibi teklifinizi kabul ettiğinde telefon numarası burada görünecek.</p>
+                    <form asp-action="WithdrawOffer" method="post" data-confirm="Teklifinizi geri çekmek istiyor musunuz?">
+                        <input type="hidden" name="id" value="@r.Id" />
+                        <button type="submit" class="btn btn-ghost-danger btn-block">Teklifimi geri çek</button>
+                    </form>
+                }
+                else
+                {
+                    <h2>Yardım teklif edin</h2>
+                    <form asp-action="Offer" method="post" class="form">
+                        <input type="hidden" name="id" value="@r.Id" />
+                        <div class="field">
+                            <label for="note">İlan sahibine not (isteğe bağlı)</label>
+                            <textarea id="note" name="note" rows="2" maxlength="300" placeholder="Örn: Bu akşam 19:00'da kapınıza bırakabilirim."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">@Labels.OfferButton(r.Category)</button>
+                    </form>
+                }
+            }
+            else if (Model.IsHelper && r.Status == RequestStatus.Assigned)
+            {
+                <h2>Teklifiniz kabul edildi</h2>
+                <p class="muted">İlan sahibini arayarak veya mesaj yazarak ayrıntıları konuşabilirsiniz. İş bitince ilan sahibi onaylayacak.</p>
+                <form asp-action="Quit" method="post" class="secondary-action" data-confirm="Bu yardımdan vazgeçmek istediğinize emin misiniz? İlan yeniden yayına alınır.">
+                    <input type="hidden" name="id" value="@r.Id" />
+                    <button type="submit" class="btn btn-ghost-danger btn-block">Vazgeç</button>
+                </form>
+            }
+            else if (Model.IsHelper && r.Status == RequestStatus.Completed)
+            {
+                <h2>Tamamlandı</h2>
+                <p class="muted">Bu yardım tamamlandı. Teşekkürler!</p>
+            }
+            else
+            {
+                <p class="muted">İlan sahibi başka bir gönüllüyle anlaştı veya ilan kapandı. İlginiz için teşekkürler.</p>
+            }
+        </section>
+
+        @if (complainAbout.HasValue)
+        {
+            <a class="report-link" asp-controller="Complaints" asp-action="Create" asp-route-userId="@complainAbout" asp-route-requestId="@r.Id">@Icons.Get("alert") Bir sorun mu var? Bildirin</a>
+        }
+    </aside>
+</div>

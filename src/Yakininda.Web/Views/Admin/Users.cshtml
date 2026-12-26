@@ -1,0 +1,45 @@
+@model List<User>
+@{
+    ViewData["Title"] = "Kullanıcılar";
+}
+<section class="page-head"><h1>Yönetim paneli</h1></section>
+<partial name="_AdminNav" />
+
+<h2 class="section-title">Kullanıcılar <span class="count-pill">@Model.Count</span></h2>
+<div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr><th>Ad Soyad</th><th>Telefon</th><th>Mahalle</th><th>Kayıt</th><th>Durum</th><th>İşlem</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var u in Model)
+            {
+                <tr>
+                    <td><a asp-controller="Account" asp-action="Profile" asp-route-id="@u.Id">@u.FullName</a> @if (u.Role == UserRole.Admin) { <span class="badge">Yönetici</span> }</td>
+                    <td>@Labels.Phone(u.Phone)</td>
+                    <td>@u.Neighborhood?.Name / @u.Neighborhood?.District?.Name</td>
+                    <td>@Labels.Date(u.CreatedAt)</td>
+                    <td>
+                        @if (u.IsVerified) { <span class="badge badge-verified">Onaylı</span> }
+                        @if (u.IsBlocked) { <span class="badge badge-cancelled">Engelli</span> }
+                    </td>
+                    <td class="actions">
+                        <form asp-action="Verify" method="post">
+                            <input type="hidden" name="id" value="@u.Id" />
+                            <input type="hidden" name="verify" value="@((!u.IsVerified).ToString().ToLower())" />
+                            <button class="btn btn-outline btn-sm" type="submit">@(u.IsVerified ? "Onayı kaldır" : "Onayla")</button>
+                        </form>
+                        @if (u.Role != UserRole.Admin)
+                        {
+                            <form asp-action="Block" method="post" data-confirm="@(u.IsBlocked ? "Engel kaldırılsın mı?" : "Bu kullanıcı engellensin mi?")">
+                                <input type="hidden" name="id" value="@u.Id" />
+                                <input type="hidden" name="block" value="@((!u.IsBlocked).ToString().ToLower())" />
+                                <button class="btn btn-sm @(u.IsBlocked ? "btn-outline" : "btn-danger")" type="submit">@(u.IsBlocked ? "Engeli kaldır" : "Engelle")</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

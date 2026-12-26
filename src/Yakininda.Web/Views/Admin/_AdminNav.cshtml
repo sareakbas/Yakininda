@@ -1,0 +1,5 @@
+@{ var action = ViewContext.RouteData.Values["action"]?.ToString(); }
+<div class="segmented tabs" role="group" aria-label="Yönetim menüsü">
+    <a class="@(action == "Index" ? "active" : "")" asp-action="Index">@Icons.Get("chart") <span>Özet ve bildirimler</span></a>
+    <a class="@(action == "Users" ? "active" : "")" asp-action="Users">@Icons.Get("users") <span>Kullanıcılar</span></a>
+</div>

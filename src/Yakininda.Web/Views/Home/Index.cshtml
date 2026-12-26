@@ -1,0 +1,107 @@
+@model HomeViewModel
+@using Yakininda.Business.Services
+@{
+    ViewData["Title"] = "İlanlar";
+}
+
+<section class="page-head">
+    <h1>Yakınınızdaki ilanlar</h1>
+    <p class="muted">Merhaba @Model.FirstName, size uygun bir ilana yardım teklif edebilirsiniz.</p>
+</section>
+
+<div class="filter-bar">
+    @* --- Arama --- *@
+    <form class="search" method="get" asp-controller="Home" asp-action="Index" role="search">
+        <input type="hidden" name="scope" value="@Model.ScopeKey" />
+        @if (Model.Category.HasValue)
+        {
+            <input type="hidden" name="category" value="@Model.Category" />
+        }
+        <label for="q" class="visually-hidden">İlanlarda ara</label>
+        <div class="search-input">
+            @Icons.Get("search")
+            <input id="q" type="search" name="q" value="@Model.Search" placeholder="İlanlarda ara: şarj aleti, ekmek, matkap…" />
+        </div>
+        <button type="submit" class="btn btn-primary">Ara</button>
+    </form>
+
+    @* --- Nerede? --- *@
+    <div class="segmented scope" role="group" aria-label="Nerede arayalım?">
+        <a class="@(Model.Scope == ListingScope.Neighborhood ? "active" : "")"
+           asp-action="Index" asp-route-scope="mahalle" asp-route-category="@Model.Category" asp-route-q="@Model.Search">
+            @Icons.Get("pin") <span>Mahallem<small>@Model.NeighborhoodName</small></span>
+        </a>
+        <a class="@(Model.Scope == ListingScope.District ? "active" : "")"
+           asp-action="Index" asp-route-scope="ilce" asp-route-category="@Model.Category" asp-route-q="@Model.Search">
+            @Icons.Get("building") <span>İlçem<small>@Model.DistrictName</small></span>
+        </a>
+        <a class="@(Model.Scope == ListingScope.City ? "active" : "")"
+           asp-action="Index" asp-route-scope="sehir" asp-route-category="@Model.Category" asp-route-q="@Model.Search">
+            @Icons.Get("map") <span>Tüm şehir<small>@Model.CityName</small></span>
+        </a>
+    </div>
+</div>
+
+@* --- Kategoriler --- *@
+<div class="chips" role="group" aria-label="Türe göre süz">
+    <a class="chip @(Model.Category == null ? "active" : "")" asp-action="Index" asp-route-scope="@Model.ScopeKey" asp-route-q="@Model.Search">Tümü</a>
+    @foreach (var c in Labels.CategoryOrder)
+    {
+        <a class="chip @(Model.Category == c ? "active" : "")" asp-action="Index" asp-route-scope="@Model.ScopeKey" asp-route-category="@c" asp-route-q="@Model.Search">
+            @Icons.Category(c) @Labels.Category(c)
+        </a>
+    }
+</div>
+
+@if (Model.Listings.Count == 0)
+{
+    <div class="empty-state">
+        <span class="empty-icon">@Icons.Get("inbox")</span>
+        <h2>Bu alanda şu an ilan yok</h2>
+        <p class="muted">
+            @(string.IsNullOrEmpty(Model.Search) ? "Daha geniş bir alana bakabilir veya kendiniz ilan verebilirsiniz." : $"“{Model.Search}” için sonuç bulunamadı.")
+        </p>
+        <div class="empty-actions">
+            @if (Model.Scope != ListingScope.City)
+            {
+                <a class="btn btn-outline" asp-action="Index" asp-route-scope="sehir">Tüm şehirde ara</a>
+            }
+            <a class="btn btn-primary" asp-controller="Requests" asp-action="Create">@Icons.Get("plus") Yeni İlan</a>
+        </div>
+    </div>
+}
+else
+{
+    var urgent = Model.Listings.Where(r => r.IsUrgent).ToList();
+    var others = Model.Listings.Where(r => !r.IsUrgent).ToList();
+
+    @if (urgent.Count > 0)
+    {
+        <section class="urgent-section" aria-labelledby="acil-baslik">
+            <div class="urgent-section-head">
+                <span class="urgent-section-icon">@Icons.Get("zap")</span>
+                <div>
+                    <h2 id="acil-baslik">Acil ilanlar <span class="count-pill urgent">@urgent.Count</span></h2>
+                    <p>Bu komşularınızın yardıma <strong>hemen</strong> ihtiyacı var.</p>
+                </div>
+            </div>
+            <div class="listing-grid">
+                @foreach (var r in urgent)
+                {
+                    <partial name="_ListingCard" model="r" />
+                }
+            </div>
+        </section>
+    }
+
+    @if (others.Count > 0)
+    {
+        <h2 class="section-title">@(urgent.Count > 0 ? "Diğer ilanlar" : "Tüm ilanlar") <span class="count-pill">@others.Count</span></h2>
+        <div class="listing-grid">
+            @foreach (var r in others)
+            {
+                <partial name="_ListingCard" model="r" />
+            }
+        </div>
+    }
+}

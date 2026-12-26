@@ -1,0 +1,72 @@
+@model AdminViewModel
+@{
+    ViewData["Title"] = "Yönetim";
+    var open = Model.Complaints.Count(c => !c.IsResolved);
+}
+<section class="page-head"><h1>Yönetim paneli</h1></section>
+<partial name="_AdminNav" />
+
+<h2 class="section-title">Etki ölçümü</h2>
+<section class="stats">
+    <div class="stat"><strong>@Model.Stats.UserCount</strong><span>kayıtlı kullanıcı<br /><small>hedef: 50</small></span></div>
+    <div class="stat"><strong>@Model.Stats.RequestCount</strong><span>yardım talebi<br /><small>hedef: 15</small></span></div>
+    <div class="stat"><strong>@Model.Stats.CompletedCount</strong><span>tamamlanan yardım<br /><small>hedef: 5</small></span></div>
+</section>
+
+<h2 class="section-title">Kullanıcı bildirimleri <span class="count-pill">@open bekleyen</span></h2>
+@if (Model.Complaints.Count == 0)
+{
+    <p class="muted">Bekleyen bildirim yok.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr><th>Tarih</th><th>Bildiren</th><th>Bildirilen</th><th>Açıklama</th><th>İşlem</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model.Complaints)
+                {
+                    <tr class="@(c.IsResolved ? "resolved" : "")">
+                        <td>@Labels.DateTime(c.CreatedAt)</td>
+                        <td><a asp-controller="Account" asp-action="Profile" asp-route-id="@c.ReporterId">@c.Reporter?.FullName</a></td>
+                        <td>
+                            <a asp-controller="Account" asp-action="Profile" asp-route-id="@c.ReportedUserId">@c.ReportedUser?.FullName</a>
+                            @if (c.ReportedUser?.IsBlocked == true) { <span class="badge badge-cancelled">Engelli</span> }
+                        </td>
+                        <td>
+                            @c.Reason
+                            @if (c.HelpRequestId.HasValue)
+                            {
+                                <br /><a asp-controller="Requests" asp-action="Details" asp-route-id="@c.HelpRequestId">Talebi gör</a>
+                            }
+                        </td>
+                        <td class="actions">
+                            @if (!c.IsResolved)
+                            {
+                                <form asp-action="Resolve" method="post">
+                                    <input type="hidden" name="id" value="@c.Id" />
+                                    <button class="btn btn-outline btn-sm" type="submit">Çözüldü</button>
+                                </form>
+                                @if (c.ReportedUser?.IsBlocked == false)
+                                {
+                                    <form asp-action="Block" method="post" data-confirm="Bu kullanıcı engellensin mi?">
+                                        <input type="hidden" name="id" value="@c.ReportedUserId" />
+                                        <input type="hidden" name="block" value="true" />
+                                        <input type="hidden" name="returnTo" value="Index" />
+                                        <button class="btn btn-danger btn-sm" type="submit">Engelle</button>
+                                    </form>
+                                }
+                            }
+                            else
+                            {
+                                <span class="muted">Çözüldü</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

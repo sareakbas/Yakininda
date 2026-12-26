@@ -1,0 +1,17 @@
+@{
+    var code = ViewData["Code"] as int? ?? 0;
+    var (title, text) = code switch
+    {
+        404 => ("Sayfa bulunamadı", "Aradığınız sayfa kaldırılmış veya adresi değişmiş olabilir."),
+        403 => ("Bu sayfaya erişiminiz yok", "Bu sayfayı görüntüleme yetkiniz bulunmuyor."),
+        _ => ("Bir sorun oluştu", "İsteğiniz işlenemedi. Lütfen sayfayı yenileyip tekrar deneyin.")
+    };
+    ViewData["Title"] = title;
+    Layout = "_AuthLayout";
+}
+<div class="center">
+    <p class="muted">Hata kodu: @code</p>
+    <h2 class="auth-title">@title</h2>
+    <p class="muted">@text</p>
+    <a class="btn btn-primary btn-block" href="/">Ana sayfaya dön</a>
+</div>

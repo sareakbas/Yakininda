@@ -1,0 +1,46 @@
+@model RequestListViewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+<section class="page-head">
+    <h1>@Model.Title</h1>
+</section>
+
+@if (Model.Active.Count == 0 && Model.Past.Count == 0)
+{
+    <div class="empty-state">
+        <span class="empty-icon">@Icons.Get("inbox")</span>
+        <h2>@Model.EmptyText</h2>
+        <div class="empty-actions">
+            <a class="btn btn-primary" asp-action="Create">@Icons.Get("plus") Yeni İlan</a>
+            <a class="btn btn-outline" asp-controller="Home" asp-action="Index">İlanlara göz at</a>
+        </div>
+    </div>
+}
+else
+{
+    <h2 class="section-title">Devam edenler <span class="count-pill">@Model.Active.Count</span></h2>
+    @if (Model.Active.Count == 0)
+    {
+        <p class="muted">Devam eden bir ilan yok.</p>
+    }
+    <div class="listing-grid">
+        @foreach (var r in Model.Active)
+        {
+            <partial name="_ListingCard" model="r" />
+        }
+    </div>
+
+    @if (Model.Past.Count > 0)
+    {
+        <details class="past">
+            <summary>Geçmiş ilanlar (@Model.Past.Count)</summary>
+            <div class="listing-grid">
+                @foreach (var r in Model.Past)
+                {
+                    <partial name="_ListingCard" model="r" />
+                }
+            </div>
+        </details>
+    }
+}

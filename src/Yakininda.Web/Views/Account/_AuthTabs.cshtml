@@ -1,0 +1,6 @@
+@* Giriş Yap / Kayıt Ol sekmeleri *@
+@{ var action = ViewContext.RouteData.Values["action"]?.ToString(); }
+<div class="auth-tabs" role="tablist">
+    <a role="tab" aria-selected="@(action == "Login" ? "true" : "false")" class="@(action == "Login" ? "active" : "")" asp-controller="Account" asp-action="Login">Giriş Yap</a>
+    <a role="tab" aria-selected="@(action == "Register" ? "true" : "false")" class="@(action == "Register" ? "active" : "")" asp-controller="Account" asp-action="Register">Kayıt Ol</a>
+</div>
